@@ -27,6 +27,8 @@ struct FeatureProcessConsolidationTests {
         #expect(FeatureRole.background.modules.contains(.semanticIndexInference))
         #expect(!FeatureRole.host.modules.contains(.fileIndex))
         #expect(!FeatureRole.chat.modules.contains(.whisperInference))
+        // Settings downloads Whisper models from the host process.
+        #expect(FeatureRole.host.modules.contains(.whisperInference))
         #expect(FeatureRole.voice.modules == [.whisperInference])
     }
 

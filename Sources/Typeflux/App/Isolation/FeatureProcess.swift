@@ -813,7 +813,8 @@ private final class FeatureParentLifetime: @unchecked Sendable {
 extension FeatureRole {
     var modules: [ModuleID] {
         switch self {
-        case .host: [.conversations, .notebook, .wordBook, .nativeSystem, .mediaExtraction, .mediaPreviews, .clipboardThumbnails, .textRecognition, .clipboardOCR, .clipboardMetadata, .mediaPlayback]
+        // Settings and onboarding prepare Whisper models in the host, so it needs its own admission.
+        case .host: [.conversations, .notebook, .wordBook, .nativeSystem, .mediaExtraction, .mediaPreviews, .clipboardThumbnails, .textRecognition, .clipboardOCR, .clipboardMetadata, .mediaPlayback, .whisperInference]
         case .background: [.fileIndex, .semanticValidation, .semanticIndexReading, .semanticPriorityReading, .semanticQueryInference, .semanticIndexInference, .semanticMediaInference]
         case .shortcuts, .settings: []
         case .voice: [.whisperInference]
