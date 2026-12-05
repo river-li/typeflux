@@ -7808,3 +7808,13 @@
 "power.settings.keepAwake.hint" = "キーワードの後に時間を入力できます（例：awake 45m、awake 18:30）。蓋を閉じると Mac はスリープします。";
 "power.settings.escapeUnlocks" = "Esc を 3 秒長押しで解除";
 "power.settings.keyboardLock.hint" = "スリープ、画面ロック、ディスプレイのオフ、ユーザ切り替えで自動的に解除されます。アクセシビリティの許可が必要です。";
+
+"localSTT.link.menu" = "既存のモデルフォルダを使用…";
+"localSTT.link.action" = "このフォルダを使用";
+"localSTT.link.panelTitle" = "%@ のモデルフォルダを選択";
+"localSTT.link.panelMessage" = "WhisperKit の Core ML モデルフォルダ（AudioEncoder.mlmodelc を含む）か、huggingface キャッシュなどその上位フォルダを選択してください。ファイルは移動もコピーもされません。";
+"localSTT.link.done" = "%@ は既存のモデルフォルダを使用します";
+"localSTT.link.source" = "既存のフォルダ";
+"localSTT.link.error.unsupportedModel" = "既存のフォルダを使用できるのは Whisper モデルだけです。";
+"localSTT.link.error.ggml" = "このフォルダには whisper.cpp（ggml .bin）形式のモデルがあります。Typeflux は WhisperKit で Whisper を実行するため、Core ML モデルフォルダ（AudioEncoder.mlmodelc、TextDecoder.mlmodelc、MelSpectrogram.mlmodelc）が必要です。";
+"localSTT.link.error.notFound" = "このフォルダに WhisperKit モデルが見つかりません。AudioEncoder.mlmodelc、TextDecoder.mlmodelc、MelSpectrogram.mlmodelc を含むフォルダを選択してください。";

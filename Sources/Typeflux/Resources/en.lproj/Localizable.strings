@@ -7813,3 +7813,13 @@
 "power.settings.keepAwake.hint" = "Type a duration after the keyword, e.g. awake 45m or awake 18:30. Closing the lid still puts the Mac to sleep.";
 "power.settings.escapeUnlocks" = "Holding Esc for 3 seconds unlocks";
 "power.settings.keyboardLock.hint" = "The keyboard unlocks when the Mac sleeps, the screen locks, the display turns off or another user signs in. Needs Accessibility access.";
+
+"localSTT.link.menu" = "Use Existing Model Folder…";
+"localSTT.link.action" = "Use This Folder";
+"localSTT.link.panelTitle" = "Choose the %@ model folder";
+"localSTT.link.panelMessage" = "Choose a WhisperKit Core ML model folder (it contains AudioEncoder.mlmodelc), or a folder above it such as a huggingface cache. The files stay where they are.";
+"localSTT.link.done" = "%@ now uses the existing model folder";
+"localSTT.link.source" = "Existing folder";
+"localSTT.link.error.unsupportedModel" = "Only the Whisper models can use an existing folder.";
+"localSTT.link.error.ggml" = "This folder has whisper.cpp (ggml .bin) models. Typeflux runs Whisper with WhisperKit and needs its Core ML model folder (AudioEncoder.mlmodelc, TextDecoder.mlmodelc, MelSpectrogram.mlmodelc).";
+"localSTT.link.error.notFound" = "No WhisperKit model was found in this folder. Choose the folder that contains AudioEncoder.mlmodelc, TextDecoder.mlmodelc and MelSpectrogram.mlmodelc.";

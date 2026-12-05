@@ -154,6 +154,39 @@ final class AskLauncherIconCache {
 
     func load(_ icon: MediaNativeIcon, revision: Date? = nil,
               authorization: MediaWorker.Authorization? = nil) async throws -> AskFilePreviewPDF.Result {
+        do {
+            return try await loadThroughWorker(icon, revision: revision, authorization: authorization)
+        } catch {
+            guard let result = applicationFallback(icon, revision: revision, after: error) else { throw error }
+            return result
+        }
+    }
+
+    /// The media helper can time out, have both slots busy, or pause after a fault.
+    /// Application icons then come from the same in-process lookup that rows already
+    /// use without a disk cache, so a failed decode never leaves a blank tile until
+    /// the helper recovers. Superseded work (cancellation) never falls back.
+    private func applicationFallback(_ icon: MediaNativeIcon, revision: Date?,
+                                     after error: Error) -> AskFilePreviewPDF.Result? {
+        let key = Key(icon, revision: revision)
+        guard !(error is CancellationError), !Task.isCancelled, !key.isPrivate,
+              (try? icon.validate()) != nil else { return nil }
+        if let completed = cached(icon, revision: revision) { return completed }
+        let currentGeneration = generation, currentFingerprint = applicationFingerprints[icon.value]
+        guard let image = immediateLookup(icon, false), generation == currentGeneration,
+              let result = Self.rasterized(image, edge: Self.pixelEdge(for: icon)) else { return nil }
+        if let completed = cached(icon, revision: revision) { return completed }
+        remember(result, for: key)
+        if let diskCache, let currentFingerprint, !currentFingerprint.isEmpty {
+            Task.detached(priority: .utility) {
+                await diskCache.store(result, path: icon.value, fingerprint: currentFingerprint)
+            }
+        }
+        return result
+    }
+
+    private func loadThroughWorker(_ icon: MediaNativeIcon, revision: Date?,
+                                   authorization: MediaWorker.Authorization?) async throws -> AskFilePreviewPDF.Result {
         guard Self.eligible(icon, revision: revision) else { throw MediaFailure.invalidProtocol }
         try Task.checkCancellation()
         if let result = cached(icon, revision: revision) { return result }

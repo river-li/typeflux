@@ -7808,3 +7808,13 @@
 "power.settings.keepAwake.hint" = "키워드 뒤에 시간을 입력할 수 있습니다 (예: awake 45m, awake 18:30). 덮개를 닫으면 Mac은 잠자기 상태가 됩니다.";
 "power.settings.escapeUnlocks" = "Esc를 3초간 길게 눌러 해제";
 "power.settings.keyboardLock.hint" = "잠자기, 화면 잠금, 디스플레이 꺼짐, 사용자 전환 시 자동으로 해제됩니다. 손쉬운 사용 권한이 필요합니다.";
+
+"localSTT.link.menu" = "기존 모델 폴더 사용…";
+"localSTT.link.action" = "이 폴더 사용";
+"localSTT.link.panelTitle" = "%@ 모델 폴더 선택";
+"localSTT.link.panelMessage" = "WhisperKit Core ML 모델 폴더(AudioEncoder.mlmodelc 포함) 또는 huggingface 캐시 같은 상위 폴더를 선택하세요. 파일은 이동하거나 복사되지 않습니다.";
+"localSTT.link.done" = "%@ 이(가) 기존 모델 폴더를 사용합니다";
+"localSTT.link.source" = "기존 폴더";
+"localSTT.link.error.unsupportedModel" = "기존 폴더는 Whisper 모델에서만 사용할 수 있습니다.";
+"localSTT.link.error.ggml" = "이 폴더에는 whisper.cpp(ggml .bin) 형식의 모델이 있습니다. Typeflux는 WhisperKit으로 Whisper를 실행하므로 Core ML 모델 폴더(AudioEncoder.mlmodelc, TextDecoder.mlmodelc, MelSpectrogram.mlmodelc)가 필요합니다.";
+"localSTT.link.error.notFound" = "이 폴더에서 WhisperKit 모델을 찾지 못했습니다. AudioEncoder.mlmodelc, TextDecoder.mlmodelc, MelSpectrogram.mlmodelc가 있는 폴더를 선택하세요.";

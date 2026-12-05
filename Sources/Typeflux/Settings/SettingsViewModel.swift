@@ -2698,6 +2698,32 @@ final class StudioViewModel: ObservableObject {
         refreshLocalSTTPreparedState()
     }
 
+    /// Lets the user pick a folder another app already downloaded the model into.
+    func chooseExistingLocalSTTModelFolder(_ model: LocalSTTModel) {
+        guard !isPreparingLocalSTT, model.supportsExistingFolder else { return }
+        let panel = NSOpenPanel()
+        panel.title = L("localSTT.link.panelTitle", model.displayName)
+        panel.message = L("localSTT.link.panelMessage")
+        panel.prompt = L("localSTT.link.action")
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.showsHiddenFiles = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        linkExistingLocalSTTModel(model, folder: url)
+    }
+
+    func linkExistingLocalSTTModel(_ model: LocalSTTModel, folder: URL) {
+        guard !isPreparingLocalSTT else { return }
+        do {
+            _ = try localModelManager.linkExistingModel(model, folder: folder)
+            commitLocalSTTModel(model)
+            showToast(L("localSTT.link.done", model.displayName))
+        } catch {
+            showToast(L("common.failedWithReason", error.localizedDescription))
+        }
+    }
+
     func redownloadLocalSTTModel(_ model: LocalSTTModel) {
         try? localModelManager.deleteModelFiles(model)
         localSTTFocusedModel = model

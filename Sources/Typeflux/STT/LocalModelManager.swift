@@ -95,9 +95,38 @@ protocol LocalSTTModelManaging {
     func isModelAvailable(_ model: LocalSTTModel) -> Bool
     func deleteModelFiles(_ model: LocalSTTModel) throws
     func storagePath(for configuration: LocalSTTConfiguration) -> String
+    /// Uses model files another app already downloaded, in place, instead of downloading.
+    func linkExistingModel(_ model: LocalSTTModel, folder: URL) throws -> String
+}
+
+/// Why an existing folder cannot be used as a local model.
+enum LocalModelLinkError: LocalizedError, Equatable {
+    /// Only the WhisperKit models load from an arbitrary folder.
+    case unsupportedModel
+    /// No WhisperKit Core ML model below the folder; `foundGGML` when it holds whisper.cpp files.
+    case notWhisperKitFolder(foundGGML: Bool)
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupportedModel: L("localSTT.link.error.unsupportedModel")
+        case .notWhisperKitFolder(foundGGML: true): L("localSTT.link.error.ggml")
+        case .notWhisperKitFolder(foundGGML: false): L("localSTT.link.error.notFound")
+        }
+    }
+}
+
+extension LocalSTTModel {
+    /// Models whose files can come from a folder another app already downloaded.
+    var supportsExistingFolder: Bool {
+        self == .whisperLocal || self == .whisperLocalLarge
+    }
 }
 
 extension LocalSTTModelManaging {
+    func linkExistingModel(_: LocalSTTModel, folder _: URL) throws -> String {
+        throw LocalModelLinkError.unsupportedModel
+    }
+
     func prepareModel(
         configuration: LocalSTTConfiguration,
         onUpdate: (@Sendable (LocalSTTPreparationUpdate) -> Void)?
@@ -121,6 +150,9 @@ final class LocalModelManager: LocalSTTModelManaging {
     /// Raw value stored in `prepared.json` when the active model was installed from the
     /// bundled copy shipped inside the .app bundle.
     static let bundledPreparedSource = "bundled"
+    /// Raw value stored in `prepared.json` when the model lives in a folder the user chose,
+    /// usually downloaded by another app. Typeflux never writes to or deletes that folder.
+    static let externalPreparedSource = "external"
 
     typealias WhisperKitPreparerFactory = @Sendable (String, URL, String, String) -> any WhisperKitPreparing
     typealias LocalWhisperKitPreparerFactory = @Sendable (String, String, URL?) -> any WhisperKitPreparing
@@ -631,6 +663,77 @@ final class LocalModelManager: LocalSTTModelManaging {
             .path
     }
 
+    /// Records `folder` (or the WhisperKit model folder found below it) as the prepared
+    /// copy of `model`. Nothing is copied or downloaded; deleting the model later only
+    /// forgets the link.
+    @discardableResult
+    func linkExistingModel(_ model: LocalSTTModel, folder: URL) throws -> String {
+        guard model.supportsExistingFolder else { throw LocalModelLinkError.unsupportedModel }
+        let root = folder.standardizedFileURL.resolvingSymlinksInPath()
+        let modelName = whisperModelName(from: model.defaultModelIdentifier)
+        guard let resolved = Self.findModelFolder(
+            in: root, preferredName: modelName, fileManager: fileManager, isUsable: isUsableWhisperKitModelFolder
+        ) else {
+            throw LocalModelLinkError.notWhisperKitFolder(foundGGML: Self.containsGGMLModel(in: root, fileManager: fileManager))
+        }
+        try fileManager.createDirectory(at: resourceDirectoryURL(for: model), withIntermediateDirectories: true)
+        try savePreparedRecord(LocalModelPreparedRecord(
+            model: model.rawValue,
+            modelIdentifier: model.defaultModelIdentifier,
+            storagePath: resolved,
+            runtimePath: nil,
+            source: Self.externalPreparedSource,
+            preparedAt: Date()
+        ), for: model)
+        return resolved
+    }
+
+    private func whisperModelName(from identifier: String) -> String {
+        identifier.hasPrefix("whisperkit-") ? String(identifier.dropFirst("whisperkit-".count)) : identifier
+    }
+
+    /// Breadth-first search a few levels down, so choosing a Hugging Face cache root or the
+    /// model folder itself both work. Prefers `openai_whisper-<preferredName>`, then any
+    /// folder naming it, then the first usable folder.
+    static func findModelFolder(in root: URL, preferredName: String, fileManager: FileManager,
+                                maximumDepth: Int = 5, maximumDirectories: Int = 4000,
+                                isUsable: (String) -> Bool) -> String? {
+        var queue: [(URL, Int)] = [(root, 0)], index = 0, candidates: [String] = []
+        while index < queue.count, index < maximumDirectories {
+            let (url, depth) = queue[index]; index += 1
+            if isUsable(url.path) { candidates.append(url.path); continue }
+            guard depth < maximumDepth else { continue }
+            let children = (try? fileManager.contentsOfDirectory(
+                at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
+            )) ?? []
+            for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                let ext = child.pathExtension.lowercased()
+                guard ext != "mlmodelc", ext != "mlpackage",
+                      (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                queue.append((child, depth + 1))
+            }
+        }
+        let name = preferredName.lowercased()
+        return candidates.first { $0.lowercased().hasSuffix("whisper-" + name) }
+            ?? candidates.first { $0.lowercased().contains(name) }
+            ?? candidates.first
+    }
+
+    /// whisper.cpp models (`ggml-*.bin`) are a different format WhisperKit cannot load.
+    static func containsGGMLModel(in root: URL, fileManager: FileManager) -> Bool {
+        guard let enumerator = fileManager.enumerator(
+            at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return false }
+        var visited = 0
+        for case let url as URL in enumerator {
+            visited += 1
+            if visited > 4000 { return false }
+            let name = url.lastPathComponent.lowercased()
+            if name.hasPrefix("ggml-") && name.hasSuffix(".bin") { return true }
+        }
+        return false
+    }
+
     private var modelsRootURL: URL {
         _modelsRootURL
     }
@@ -850,6 +953,9 @@ final class LocalModelManager: LocalSTTModelManaging {
     ) -> String {
         if rawValue == Self.bundledPreparedSource {
             return L("common.bundled")
+        }
+        if rawValue == Self.externalPreparedSource {
+            return L("localSTT.link.source")
         }
         return ModelDownloadSource(rawValue: rawValue)?.displayName
             ?? configuration.downloadSource.displayName

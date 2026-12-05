@@ -1743,6 +1743,14 @@ struct StudioView: View {
                             localSTTPendingDownload = nil
                         }
                     }
+                    if localSTTPendingDownload?.supportsExistingFolder == true {
+                        Button(L("localSTT.link.menu")) {
+                            if let model = localSTTPendingDownload {
+                                localSTTPendingDownload = nil
+                                viewModel.chooseExistingLocalSTTModelFolder(model)
+                            }
+                        }
+                    }
                     Button(L("common.cancel"), role: .cancel) {
                         localSTTPendingDownload = nil
                     }
@@ -2154,6 +2162,16 @@ struct StudioView: View {
                     isAvailable ? L("settings.models.redownload") : L("settings.models.prepareLocalModel"),
                     systemImage: isAvailable ? "arrow.clockwise" : "arrow.down"
                 )
+            }
+
+            if model.supportsExistingFolder {
+                Button {
+                    viewModel.focusLocalSTTModel(model)
+                    viewModel.chooseExistingLocalSTTModelFolder(model)
+                } label: {
+                    Label(L("localSTT.link.menu"), systemImage: "folder.badge.plus")
+                }
+                .disabled(viewModel.isPreparingLocalSTT)
             }
 
             // SenseVoice is the system-managed baseline fallback. It can be repaired or

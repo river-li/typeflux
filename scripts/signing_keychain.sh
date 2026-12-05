@@ -23,7 +23,9 @@ select_signing_identity() {
       elif [[ "$mode" == dev ]]; then
         [[ "$name" == "Apple Development:"* || "$name" == "Typeflux Dev" ]] || continue
       fi
-      if [[ "$mode" == release && "$name" != "Developer ID Application:"* ]]; then
+      # TYPEFLUX_LOCAL_RELEASE=1 builds a release for this Mac only, with any identity.
+      if [[ "$mode" == release && "$name" != "Developer ID Application:"* \
+            && "${TYPEFLUX_LOCAL_RELEASE:-}" != 1 ]]; then
         continue
       fi
       signing_keychain="$chain"

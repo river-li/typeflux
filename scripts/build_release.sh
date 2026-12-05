@@ -247,6 +247,16 @@ if [[ "$use_apple_sign_in_entitlements" == true ]]; then
   entitlements_to_use="$APPLE_SIGN_IN_ENTITLEMENTS"
 fi
 
+# A local release (TYPEFLUX_LOCAL_RELEASE=1) is signed with a self-signed identity
+# for use on this Mac only. It is never notarized, so it skips the secure timestamp
+# and the hardened runtime: library validation would reject the bundled third-party
+# dylibs, which carry no Team ID under a self-signed identity.
+HARDENING_ARGS=(--timestamp --options runtime)
+if [[ "${TYPEFLUX_LOCAL_RELEASE:-}" == 1 ]]; then
+  HARDENING_ARGS=()
+  echo "Local release: self-signed, not notarized, hardened runtime off."
+fi
+
 # Notarization requires every Mach-O inside the bundle to carry a Developer ID
 # signature, a secure timestamp, and the hardened runtime. The `full` variant
 # used to be the only variant with third-party sherpa-onnx binaries; now every
@@ -262,7 +272,7 @@ sign_nested_binaries() {
     [[ -L "$candidate" ]] && continue
     if file "$candidate" 2>/dev/null | grep -qE 'Mach-O|dynamically linked shared library'; then
       echo "Signing nested binary: ${candidate#$APP_BUNDLE/}"
-      codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime "$candidate"
+      codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$candidate"
     fi
   done < <(find "$resources_root/LocalRuntimes" "$resources_root/BundledModels" -type f \( -perm -u+x -o -name '*.dylib' -o -name '*.so' \) -print0 2>/dev/null)
 }
@@ -271,24 +281,23 @@ codesign_args=(
   --keychain "$signing_keychain"
   --force
   --sign "$signing_hash"
-  --timestamp
-  --options runtime
+  ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"}
   --identifier "ai.gulu.app.typeflux"
   --entitlements "$entitlements_to_use"
 )
 python3 "$ROOT_DIR/scripts/embed_swift_runtime.py" "$APP_BUNDLE"
 for library in "$APP_BUNDLE"/Contents/Frameworks/libswift*.dylib; do
   [[ -f "$library" ]] || continue
-  codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime "$library"
+  codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$library"
 done
 sign_nested_binaries
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime \
+codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/swift-transformers_Hub.bundle"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime \
+codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxInferenceHelper"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime \
+codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxMediaHelper"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" --timestamp --options runtime \
+codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxChatWindowHelper.app"
 codesign "${codesign_args[@]}" "$APP_EXECUTABLE"
 codesign "${codesign_args[@]}" "$APP_BUNDLE"

@@ -7813,3 +7813,13 @@
 "power.settings.keepAwake.hint" = "也可以在關鍵詞後直接輸入時長，如 awake 45m、awake 18:30。闔上筆電上蓋時 Mac 仍會睡眠。";
 "power.settings.escapeUnlocks" = "允許長按 Esc 3 秒緊急解鎖";
 "power.settings.keyboardLock.hint" = "睡眠、鎖定螢幕、螢幕關閉或切換使用者時會自動解鎖。需要輔助使用權限。";
+
+"localSTT.link.menu" = "使用現有模型資料夾…";
+"localSTT.link.action" = "使用此資料夾";
+"localSTT.link.panelTitle" = "選擇 %@ 模型資料夾";
+"localSTT.link.panelMessage" = "選擇 WhisperKit Core ML 模型資料夾（包含 AudioEncoder.mlmodelc），或其上層資料夾（例如 huggingface 快取目錄）。檔案不會被移動或複製。";
+"localSTT.link.done" = "%@ 已改用現有的模型資料夾";
+"localSTT.link.source" = "現有資料夾";
+"localSTT.link.error.unsupportedModel" = "只有 Whisper 模型可以使用現有資料夾。";
+"localSTT.link.error.ggml" = "此資料夾中是 whisper.cpp（ggml .bin）格式的模型。Typeflux 透過 WhisperKit 執行 Whisper，需要 Core ML 模型資料夾（AudioEncoder.mlmodelc、TextDecoder.mlmodelc、MelSpectrogram.mlmodelc）。";
+"localSTT.link.error.notFound" = "此資料夾中沒有找到 WhisperKit 模型。請選擇包含 AudioEncoder.mlmodelc、TextDecoder.mlmodelc 和 MelSpectrogram.mlmodelc 的資料夾。";

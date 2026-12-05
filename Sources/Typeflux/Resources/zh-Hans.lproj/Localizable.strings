@@ -7813,3 +7813,13 @@
 "power.settings.keepAwake.hint" = "也可以在关键词后直接输入时长，如 awake 45m、awake 18:30。合上笔记本盖子时 Mac 仍会睡眠。";
 "power.settings.escapeUnlocks" = "允许长按 Esc 3 秒应急解锁";
 "power.settings.keyboardLock.hint" = "睡眠、锁屏、显示器熄灭或切换用户时会自动解锁。需要辅助功能权限。";
+
+"localSTT.link.menu" = "使用已有模型文件夹…";
+"localSTT.link.action" = "使用此文件夹";
+"localSTT.link.panelTitle" = "选择 %@ 模型文件夹";
+"localSTT.link.panelMessage" = "选择 WhisperKit Core ML 模型文件夹（包含 AudioEncoder.mlmodelc），或其上层文件夹（例如 huggingface 缓存目录）。文件不会被移动或复制。";
+"localSTT.link.done" = "%@ 已改用已有的模型文件夹";
+"localSTT.link.source" = "已有文件夹";
+"localSTT.link.error.unsupportedModel" = "只有 Whisper 模型可以使用已有文件夹。";
+"localSTT.link.error.ggml" = "此文件夹中是 whisper.cpp（ggml .bin）格式的模型。Typeflux 通过 WhisperKit 运行 Whisper，需要 Core ML 模型文件夹（AudioEncoder.mlmodelc、TextDecoder.mlmodelc、MelSpectrogram.mlmodelc）。";
+"localSTT.link.error.notFound" = "此文件夹中没有找到 WhisperKit 模型。请选择包含 AudioEncoder.mlmodelc、TextDecoder.mlmodelc 和 MelSpectrogram.mlmodelc 的文件夹。";
