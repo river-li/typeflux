@@ -111,7 +111,8 @@ final class ClipboardFeedTests: XCTestCase {
                 item(.image, imagePath: "/tmp/i.png", offset: 3, app: "Safari")
             ],
             voiceRecords: [voice("dictated report", offset: 2)],
-            pinnedVoiceRecordIDs: []
+            pinnedVoiceRecordIDs: [],
+            fileExists: { _ in true }
         )
         XCTAssertEqual(ClipboardFeed.filter(entries, category: .all, query: "").count, 3)
         XCTAssertEqual(ClipboardFeed.filter(entries, category: .voice, query: "").map(\.title), ["dictated report"])

@@ -103,6 +103,30 @@ enum AskWorkflowImage {
         }
     }
 
+    /// Copies an image Typeflux stored itself without the media helper, for when the helper is
+    /// unavailable. Nothing is decoded in-process: the stored PNG is checked and written as is,
+    /// without a TIFF rendition.
+    static func storedClipboardPNG(_ url: URL,
+                                   readSource: @escaping @Sendable (URL) throws -> Data = { try read($0) }) async throws -> Clipboard {
+        let reservation = try clipboardBudget.acquire(bytes: MediaWorkflowImage.copyBytes)
+        return try await work { _ in
+            let revision = try ClipboardImageRevision(url)
+            let data = try readSource(url)
+            guard data.count <= ClipboardCaptureRules.maximumImageBytes else { throw MediaFailure.tooLarge }
+            guard data.starts(with: [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), revision.matches(url) else {
+                throw MediaFailure.unreadable
+            }
+            return Clipboard(png: data, tiff: Data(), reservation: reservation, sourceRevision: revision)
+        }
+    }
+
+    /// Whether `url` is a file directly inside Typeflux's clipboard image store.
+    static func isStoredClipboardImage(_ url: URL, in directory: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+        return parent == directory.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
     static func work<T: Sendable>(isCancelled: @escaping @Sendable () -> Bool = { false },
                                   _ operation: @escaping @Sendable (AskSearchCancellation) throws -> T) async throws -> T {
         try Task.checkCancellation()

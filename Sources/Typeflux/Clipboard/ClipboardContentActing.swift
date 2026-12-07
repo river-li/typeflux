@@ -38,14 +38,25 @@ extension ClipboardContentActing {
     let prepare: () async throws -> AskWorkflowImage.Clipboard?
     var isCurrent: () -> Bool = { true }
 
+    /// Images Typeflux stored itself stay pasteable when the media helper is quarantined or fails:
+    /// they fall back to `AskWorkflowImage.storedClipboardPNG`, which needs no helper.
     static func make(for entry: ClipboardEntry, worker: MediaWorker,
+                     storedImages: URL? = TypefluxDataDirectories.data.appendingPathComponent("clipboard-images", isDirectory: true),
                      readSource: @escaping @Sendable (URL) throws -> Data = { try AskWorkflowImage.read($0) }) -> Self {
         guard entry.filePaths.isEmpty, let path = entry.imagePath else { return .init(prepare: { nil }) }
         let authorization = worker.authorization(), url = URL(fileURLWithPath: path)
+        let stored = storedImages.map { AskWorkflowImage.isStoredClipboardImage(url, in: $0) } ?? false
         return .init(prepare: {
-            try await AskWorkflowImage.clipboard(url, worker: worker, preserveOriginalPNG: true,
-                authorization: authorization, readSource: readSource)
-        }, isCurrent: { worker.permits(authorization) })
+            do {
+                return try await AskWorkflowImage.clipboard(url, worker: worker, preserveOriginalPNG: true,
+                    authorization: authorization, readSource: readSource)
+            } catch {
+                // A helper that stops permitting work reports cancellation; only the caller's own
+                // cancellation should end the copy.
+                guard stored, !Task.isCancelled else { throw error }
+                return try await AskWorkflowImage.storedClipboardPNG(url, readSource: readSource)
+            }
+        }, isCurrent: { stored || worker.permits(authorization) })
     }
 }
 

@@ -24,9 +24,10 @@ enum ClipboardFeed {
     static func entries(
         clipboardItems: [ClipboardItem],
         voiceRecords: [HistoryRecord],
-        pinnedVoiceRecordIDs: Set<UUID>
+        pinnedVoiceRecordIDs: Set<UUID>,
+        fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) -> [ClipboardEntry] {
-        var entries = clipboardItems.map(entry(for:))
+        var entries = pastable(clipboardItems, fileExists: fileExists).map(entry(for:))
         for record in voiceRecords {
             guard let text = voiceText(of: record) else { continue }
             entries.append(ClipboardEntry(
@@ -38,6 +39,20 @@ enum ClipboardFeed {
         return entries.sorted { lhs, rhs in
             if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
             return lhs.date > rhs.date
+        }
+    }
+
+    /// Drops copied files that were moved or deleted, and images whose stored copy is gone, since
+    /// neither can be pasted any more. The record stays in the store, so an item comes back when
+    /// its files do (e.g. a remounted drive).
+    static func pastable(_ items: [ClipboardItem],
+                         fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> [ClipboardItem] {
+        items.filter { item in
+            switch item.payload {
+            case .text: true
+            case .files: item.filePaths.allSatisfy(fileExists)
+            case .image: item.imagePath.map(fileExists) ?? false
+            }
         }
     }
 

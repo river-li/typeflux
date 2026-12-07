@@ -221,7 +221,7 @@ final class AskConversationWindowController: NSObject, NSWindowDelegate {
             }
         ) { [weak settings] in AskPluginRegistry.translationModelName(settings) }
         model.clipboardEntries = {
-            (clipboardHistoryStore?.items(limit: Int(Int32.max)) ?? []).map(ClipboardFeed.entry(for:))
+            ClipboardFeed.pastable(clipboardHistoryStore?.items(limit: Int(Int32.max)) ?? []).map(ClipboardFeed.entry(for:))
         }
         model.deliverText = { text in
             let result = try await injector.deliver(text: text, to: .currentInput)

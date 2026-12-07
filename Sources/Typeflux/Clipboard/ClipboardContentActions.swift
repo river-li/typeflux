@@ -52,7 +52,9 @@ final class SystemClipboardContentActions: ClipboardContentActing {
         guard let imagePath = entry.imagePath, let image,
               image.sourceRevision?.matches(URL(fileURLWithPath: imagePath)) == true else { return false }
         let item = NSPasteboardItem()
-        guard item.setData(image.png, forType: .png), item.setData(image.tiff, forType: .tiff) else { return false }
+        // The helper-free fallback carries only the original PNG.
+        guard item.setData(image.png, forType: .png),
+              image.tiff.isEmpty || item.setData(image.tiff, forType: .tiff) else { return false }
         pasteboard.clearContents()
         return pasteboard.writeObjects([item])
     }
