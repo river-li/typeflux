@@ -137,7 +137,17 @@ verify_main_executable_sdk() {
 
 source "$ROOT_DIR/scripts/signing_keychain.sh"
 use_local_release_credentials "$0" "$@"
-select_signing_identity release "${TYPEFLUX_CODESIGN_IDENTITY:-}" "${TYPEFLUX_CODESIGN_KEYCHAIN:-}"
+# TYPEFLUX_LOCAL_RELEASE=1 with TYPEFLUX_CODESIGN_IDENTITY=- signs ad hoc: no certificate
+# or keychain. Apple silicon still needs that minimal signature to run the binaries.
+if [[ "${TYPEFLUX_LOCAL_RELEASE:-}" == 1 && "${TYPEFLUX_CODESIGN_IDENTITY:-}" == "-" ]]; then
+  signing_keychain=""
+  signing_name="ad hoc"
+  signing_hash="-"
+else
+  select_signing_identity release "${TYPEFLUX_CODESIGN_IDENTITY:-}" "${TYPEFLUX_CODESIGN_KEYCHAIN:-}"
+fi
+KEYCHAIN_ARGS=()
+[[ -n "$signing_keychain" ]] && KEYCHAIN_ARGS=(--keychain "$signing_keychain")
 
 echo "Building Typeflux release bundle..."
 echo "Release variant: ${RELEASE_VARIANT}"
@@ -272,13 +282,13 @@ sign_nested_binaries() {
     [[ -L "$candidate" ]] && continue
     if file "$candidate" 2>/dev/null | grep -qE 'Mach-O|dynamically linked shared library'; then
       echo "Signing nested binary: ${candidate#$APP_BUNDLE/}"
-      codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$candidate"
+      codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$candidate"
     fi
   done < <(find "$resources_root/LocalRuntimes" "$resources_root/BundledModels" -type f \( -perm -u+x -o -name '*.dylib' -o -name '*.so' \) -print0 2>/dev/null)
 }
 
 codesign_args=(
-  --keychain "$signing_keychain"
+  ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"}
   --force
   --sign "$signing_hash"
   ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"}
@@ -288,16 +298,16 @@ codesign_args=(
 python3 "$ROOT_DIR/scripts/embed_swift_runtime.py" "$APP_BUNDLE"
 for library in "$APP_BUNDLE"/Contents/Frameworks/libswift*.dylib; do
   [[ -f "$library" ]] || continue
-  codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$library"
+  codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} "$library"
 done
 sign_nested_binaries
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/swift-transformers_Hub.bundle"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxInferenceHelper"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxMediaHelper"
-codesign --keychain "$signing_keychain" --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
+codesign ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --force --sign "$signing_hash" ${HARDENING_ARGS[@]+"${HARDENING_ARGS[@]}"} \
   "$APP_BUNDLE/Contents/Helpers/TypefluxChatWindowHelper.app"
 codesign "${codesign_args[@]}" "$APP_EXECUTABLE"
 codesign "${codesign_args[@]}" "$APP_BUNDLE"
